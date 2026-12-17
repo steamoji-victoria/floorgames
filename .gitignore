@@ -1,0 +1,12 @@
+# Per-installation calibration and diagnostic output
+background.json
+calibration.json
+lidar_report_*.txt
+
+# macOS folder metadata
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/

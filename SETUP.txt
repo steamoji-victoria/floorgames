@@ -1,0 +1,36 @@
+STEAMOJI FLOOR GAMES - NEW COMPUTER SETUP (Windows)
+
+1. Install Python (3.12 or newer) from python.org
+   -> tick "Add python.exe to PATH" on the first installer screen.
+
+2. Unzip this folder somewhere simple, e.g.  C:\FloorGames
+
+3. Open a terminal in that folder (in File Explorer, type  cmd  in the address bar, Enter) and run:
+       py -m pip install -r requirements.txt
+
+4. LiDAR driver: plug in the RPLIDAR C1. If no COM port appears in Device Manager
+   (Ports (COM & LPT)), install the CP210x USB-UART driver from Silicon Labs, then replug.
+   The menu finds the port by itself (set PORT=COM3 etc. in the .bat only if it can't).
+
+5. Projector: Win+P -> Extend. Projector is usually display 1.
+
+6. Double-click  "Floor Games.bat"  - a menu to pick a game, the Scratch mouse, or calibrate.
+   - It finds the LiDAR's COM port by itself and starts the LiDAR bridge for you.
+   - First time on a new computer it runs calibration automatically:
+       step 1 records the empty room (clear the play area),
+       step 2 opens the 4 targets on the projector - put a small (5-10 cm diameter) but tall (at least 1.5-2 feet) object (tall water bottle, etc.) on each when asked.
+     Calibration now checks each reading, rejects mistakes (wrong target, something moving),
+     tells you the picture size on the floor, and offers a check in the middle of the picture.
+   - Or copy background.json + calibration.json from the old computer into this folder to skip it.
+   - Settings at the top of the .bat: SCREEN (projector screen number) and PORT.
+   - Redo calibration (C in the menu) whenever the projector or LiDAR moves.
+
+7. In a game: Esc = back to the menu, R = reset, D = show feet, C = show targets.
+   Mouse drag = a test foot (no LiDAR needed).
+
+Round logo: steamoji_victoria_round.png (included). Football / brick breaker / footprints show it.
+
+Manual commands (if you ever need them):
+   py lidar_bridge.py background | calibrate | run   [--port COM4]
+   py bubble_game.py --display 1 [--windowed] [--targets]
+   py lidar_mouse.py --list
