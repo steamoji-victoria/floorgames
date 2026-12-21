@@ -163,12 +163,14 @@ def run_game(game_class, title):
         now = time.time()
 
         for e in pygame.event.get():
-            if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
+            if e.type == pygame.QUIT:
+                running = False
+            elif e.type == pygame.KEYDOWN and getattr(game, "typing", False) and hasattr(game, "on_type"):
+                game.on_type(e)                     # the game wants every key, Esc too (e.g. a text tool)
+            elif e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
                 running = False
             elif e.type == pygame.KEYDOWN:
-                if getattr(game, "typing", False) and hasattr(game, "on_type"):
-                    game.on_type(e)                 # the game wants letters (e.g. a text tool)
-                elif e.key == pygame.K_c:
+                if e.key == pygame.K_c:
                     show_targets = not show_targets
                 elif e.key == pygame.K_d:
                     show_feet = not show_feet

@@ -100,7 +100,24 @@ The left 10% of the picture is a toolbar; stepping on a button uses it:
 - **Circle / Square:** stand still and a shape appears under you, growing while you stay; step off to drop it.
 - **Text:** a large keyboard appears on the floor. Stand on a letter briefly to type it, then **DONE**, then stand where the words should go. The laptop keyboard types too.
 
-Laptop keys: **Z** undo, **S** save, **R** clear.
+**Laptop keyboard.** A grown-up at the laptop can take over at any time; press **H** to show this list on the floor. Each toolbar button also shows its key in its corner.
+
+| Key | What it does |
+| --- | --- |
+| B, O, Q | Brush, circle, square |
+| T or Enter | Text tool: type on the laptop |
+| 1–8 | Colours: black, white, red, orange, yellow, green, blue, pink |
+| [ ] or - = | Smaller / bigger |
+| Z | Undo |
+| S | Save a PNG |
+| Delete or R | Clear (Z brings it back) |
+| While typing | Enter = done; Enter again = put it in the middle (or click or stand where it goes); Backspace edits; Esc stops typing |
+| Ctrl+Z, Ctrl+S | Undo and save, even while typing |
+| H | Show or hide the shortcut list |
+| D, C | Show detected feet, calibration targets |
+| Esc | Quit (when not typing) |
+
+The mouse works like a foot: drag to paint, click toolbar buttons, and click to place finished text.
 
 ## Command line
 

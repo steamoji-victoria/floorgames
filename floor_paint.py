@@ -14,8 +14,16 @@ Circle / Square:  stand still - a shape appears under you and grows while you st
 Text:  a big keyboard appears - stand on letters to type, then DONE, then stand where the words should go.
 
 Run:  py floor_paint.py --display 1        (needs lidar_bridge.py running)
-Keys: Z = undo, S = save, R = clear, C targets, D feet, Esc quit. In the text tool the
-      laptop keyboard types too (Enter = done). Mouse drag = a foot.
+
+Laptop keyboard (press H in the app to show this list on the floor):
+    B brush   O circle   Q square   T or Enter = type text
+    1-8 colours (1 black, 2 white, 3 red, 4 orange, 5 yellow, 6 green, 7 blue, 8 pink)
+    [ or -  smaller      ] or =  bigger
+    Z undo   S save PNG   Delete or R clear (Z brings it back)
+    While typing: Enter = done, Enter again = put it in the middle (or click / stand where
+    it goes), Backspace edits, Esc stops typing. Ctrl+Z and Ctrl+S work while typing.
+    H help   D show feet   C calibration targets   Esc quit
+Mouse: drag = a foot; click the toolbar like a foot; a click places finished text.
 """
 
 import time
@@ -44,6 +52,24 @@ SAVE_FOLDER = Path(__file__).resolve().parent / "paintings"
 PANEL = (24, 28, 62)
 BUTTON = (52, 58, 108)
 KEY_ROWS = ["ABCDEFGHI", "JKLMNOPQR", "STUVWXYZ!"]
+COLOUR_NAMES = ["black", "white", "red", "orange", "yellow", "green", "blue", "pink"]
+TOOL_KEYS = {pygame.K_b: "brush", pygame.K_o: "circle", pygame.K_q: "square", pygame.K_t: "text",
+             pygame.K_RETURN: "text", pygame.K_KP_ENTER: "text"}
+HELP = [
+    ("B  O  Q", "brush, circle, square"),
+    ("T  or  Enter", "type text"),
+    ("1 - 8", "colours: black, white, red, orange, yellow, green, blue, pink"),
+    ("[  ]   or   -  =", "smaller / bigger"),
+    ("Z", "undo"),
+    ("S", "save a PNG"),
+    ("Delete  or  R", "clear (Z brings it back)"),
+    ("Typing", "Enter = done, Enter again = middle (or click/stand there)"),
+    ("", "Backspace edits, Esc stops typing"),
+    ("Ctrl+Z  Ctrl+S", "undo / save, even while typing"),
+    ("H", "show / hide this list"),
+    ("D  /  C", "show feet / calibration targets"),
+    ("Esc", "quit"),
+]
 
 
 class Button:
@@ -59,6 +85,8 @@ class FloorPaint:
         self.font_cache = {}
         self.badge = load_badge(min(self.sb - 16, int(h * 0.085)))
         self.tool, self.colour, self.size = "brush", COLOURS[0], 1
+        self.prev_tool = "brush"      # where Esc goes back to from the text tool
+        self.show_help = False
         self.undo_stack = []
         self.toast, self.toast_until = "", 0.0
         self.now = time.time()
@@ -72,6 +100,7 @@ class FloorPaint:
         self.feet = []
         self.started = False
         self.reset()
+        self.say("Laptop: press H for keyboard shortcuts", 6)
 
     # ------------------------------------------------------------ layout
     def build_toolbar(self):
@@ -126,8 +155,8 @@ class FloorPaint:
         self.text, self.text_stage = "", "keys"
 
     @property
-    def typing(self):                 # lets floor_common send laptop key presses to on_type
-        return self.tool == "text" and self.text_stage == "keys"
+    def typing(self):                 # in the text tool, floor_common sends every key press to on_type
+        return self.tool == "text"
 
     def push_undo(self):
         self.undo_stack.append(self.canvas.copy())
@@ -150,11 +179,16 @@ class FloorPaint:
     def say(self, text, secs=2.5):
         self.toast, self.toast_until = text, self.now + secs
 
+    def set_tool(self, tool):
+        if tool == "text" and self.tool != "text":
+            self.prev_tool = self.tool
+        self.tool = tool
+        self.text, self.text_stage = "", "keys"
+        self.pending.clear()
+
     def press(self, b):
         if b.kind == "tool":
-            self.tool = b.value
-            self.text, self.text_stage = "", "keys"
-            self.pending.clear()
+            self.set_tool(b.value)
         elif b.kind == "colour":
             self.colour = b.value
         elif b.kind == "size":
@@ -179,19 +213,61 @@ class FloorPaint:
         elif len(self.text) < 24:
             self.text += k
 
+    def middle(self):
+        return (self.w - self.sb) / 2, self.h * 0.35
+
     def on_type(self, e):
-        if e.key == pygame.K_BACKSPACE:
-            self.type_key("BACK")
+        """Laptop keys while the text tool is on: they type, except for the few below."""
+        ctrl = e.mod & pygame.KMOD_CTRL
+        if ctrl and e.key == pygame.K_z:
+            self.undo()
+        elif ctrl and e.key == pygame.K_s:
+            self.save()
+        elif e.key == pygame.K_ESCAPE:                     # stop typing, back to the last tool
+            self.set_tool(self.prev_tool)
+            self.say(self.prev_tool.capitalize())
         elif e.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-            self.type_key("DONE")
-        elif e.unicode and e.unicode.isprintable():
+            if self.text_stage == "place":
+                self.commit(*self.middle(), self.now)      # Enter again: put it in the middle
+            else:
+                self.type_key("DONE")
+        elif e.key == pygame.K_BACKSPACE:
+            if self.text_stage == "place":
+                self.text_stage = "keys"                   # back to editing
+            else:
+                self.type_key("BACK")
+        elif e.unicode and e.unicode.isprintable() and not ctrl:
+            self.text_stage = "keys"
             self.type_key(e.unicode)
 
     def on_key(self, key):
-        if key == pygame.K_z:
+        """Laptop shortcuts (C, D, R and Esc are handled by floor_common first)."""
+        ctrl = pygame.key.get_mods() & pygame.KMOD_CTRL
+        number = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2, pygame.K_4: 3,
+                  pygame.K_5: 4, pygame.K_6: 5, pygame.K_7: 6, pygame.K_8: 7,
+                  pygame.K_KP1: 0, pygame.K_KP2: 1, pygame.K_KP3: 2, pygame.K_KP4: 3,
+                  pygame.K_KP5: 4, pygame.K_KP6: 5, pygame.K_KP7: 6, pygame.K_KP8: 7}
+        if key in TOOL_KEYS and not ctrl:
+            self.set_tool(TOOL_KEYS[key])
+            self.say("Text: type, then Enter" if self.tool == "text" else self.tool.capitalize())
+        elif key in number:
+            self.colour = COLOURS[number[key]]
+            self.say(COLOUR_NAMES[number[key]].capitalize())
+        elif key in (pygame.K_LEFTBRACKET, pygame.K_MINUS, pygame.K_KP_MINUS):
+            self.size = max(0, self.size - 1)
+            self.say("Size " + SIZES[self.size])
+        elif key in (pygame.K_RIGHTBRACKET, pygame.K_EQUALS, pygame.K_KP_PLUS):
+            self.size = min(len(SIZES) - 1, self.size + 1)
+            self.say("Size " + SIZES[self.size])
+        elif key == pygame.K_z:
             self.undo()
         elif key == pygame.K_s:
             self.save()
+        elif key == pygame.K_DELETE:
+            self.reset()
+            self.say("Cleared - Z brings it back")
+        elif key in (pygame.K_h, pygame.K_F1, pygame.K_SLASH):
+            self.show_help = not self.show_help
 
     def shape_r(self, born):
         grow = min(1.0, (self.now - born) / GROW_SECONDS)
@@ -266,6 +342,10 @@ class FloorPaint:
                 else:
                     self.pending[f.id] = [a[0], a[1], now]
 
+        if self.tool == "text" and self.text_stage == "place" and pygame.mouse.get_pressed()[0]:
+            mx, my = pygame.mouse.get_pos()                  # a mouse click places the text at once
+            if mx >= self.sb:
+                self.commit(mx - self.sb, my, now)
         for fid in list(self.pending):                       # foot lifted: drop its shape
             if fid not in ids:
                 self.commit(*self.pending.pop(fid))
@@ -306,11 +386,40 @@ class FloorPaint:
             pygame.draw.rect(surf, col, r, border_radius=12)
             pygame.draw.rect(surf, (120, 128, 190), r, 3, border_radius=12)
             draw_text(surf, label, int(r.height * (0.5 if len(label) == 1 else 0.3)), WHITE, c)
+        # small laptop-key hint in the corner of each toolbar button
+        hint = {"brush": "B", "circle": "O", "square": "Q", "text": "T", "size": "[ ]", "undo": "Z",
+                "save": "S", "clear": "Del"}.get(b.value if b.kind == "tool" else b.kind)
+        if b.kind == "colour":
+            hint = str(COLOURS.index(b.value) + 1)
+        if hint:
+            light = b.kind == "colour" and sum(b.value) > 400
+            img = self.font(max(10, int(min(r.width, r.height) * 0.17))).render(hint, True, (40, 40, 60) if light else (170, 175, 220))
+            surf.blit(img, (r.left + 8, r.top + 5))
         # progress while someone stands on a button that needs a moment
         for st in self.standing.values():
             if st[0] is b and b.dwell > 0 and not st[2]:
                 k = min(1.0, (self.now - st[1]) / b.dwell)
                 pygame.draw.rect(surf, YELLOW, (r.left + 6, r.bottom - 14, int((r.width - 12) * k), 8), border_radius=4)
+
+    def draw_help(self, surf):
+        w, h, sb = self.w, self.h, self.sb
+        line = int(h * 0.052)
+        panel = pygame.Rect(0, 0, int((w - sb) * 0.8), line * (len(HELP) + 2))
+        panel.center = (sb + (w - sb) // 2, h // 2)
+        shade = pygame.Surface(panel.size, pygame.SRCALPHA)
+        shade.fill((24, 28, 62, 255))
+        surf.blit(shade, panel)
+        pygame.draw.rect(surf, YELLOW, panel, 4, border_radius=14)
+        draw_text(surf, "KEYBOARD SHORTCUTS", int(line * 0.75), YELLOW, (panel.centerx, panel.top + line * 0.7))
+        f = self.font(int(line * 0.55))
+        split = panel.left + int(panel.width * 0.33)
+        for i, (keys, what) in enumerate(HELP):
+            y = panel.top + line * (i + 1.6)
+            if keys:
+                img = f.render(keys, True, YELLOW)
+                surf.blit(img, img.get_rect(midright=(split - 20, y)))
+            img = f.render(what, True, WHITE)
+            surf.blit(img, img.get_rect(midleft=(split + 10, y)))
 
     def draw(self, surf):
         w, h, sb = self.w, self.h, self.sb
@@ -357,7 +466,8 @@ class FloorPaint:
             for k in self.keys:
                 self.draw_button(surf, k)
         if self.tool == "text" and self.text_stage == "place" and not self.feet:
-            draw_text(surf, f'Stand where "{self.text}" should go', int(h * 0.05), (90, 90, 90), (sb + (w - sb) // 2, int(h * 0.06)))
+            draw_text(surf, f'Stand where "{self.text}" should go  (laptop: Enter = middle)', int(h * 0.045), (90, 90, 90),
+                      (sb + (w - sb) // 2, int(h * 0.06)))
 
         # toolbar
         pygame.draw.rect(surf, PANEL, (0, 0, sb, h))
@@ -366,6 +476,8 @@ class FloorPaint:
         for b in self.buttons:
             self.draw_button(surf, b)
 
+        if self.show_help:
+            self.draw_help(surf)
         if self.now < self.toast_until:
             img = self.font(int(h * 0.045)).render(self.toast, True, WHITE)
             r = img.get_rect(midbottom=(sb + (w - sb) // 2, h - int(h * 0.03)))
