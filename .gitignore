@@ -3,6 +3,9 @@ background.json
 calibration.json
 lidar_report_*.txt
 
+# Pictures saved by Floor Paint
+paintings/
+
 # macOS folder metadata
 .DS_Store
 

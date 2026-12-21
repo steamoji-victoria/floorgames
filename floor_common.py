@@ -166,7 +166,9 @@ def run_game(game_class, title):
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                 running = False
             elif e.type == pygame.KEYDOWN:
-                if e.key == pygame.K_c:
+                if getattr(game, "typing", False) and hasattr(game, "on_type"):
+                    game.on_type(e)                 # the game wants letters (e.g. a text tool)
+                elif e.key == pygame.K_c:
                     show_targets = not show_targets
                 elif e.key == pygame.K_d:
                     show_feet = not show_feet

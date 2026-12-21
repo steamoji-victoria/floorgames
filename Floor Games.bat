@@ -22,18 +22,21 @@ echo     2   Bubble Blitz   (15-second challenge)
 echo     3   Football
 echo     4   Footprints
 echo     5   Brick breaker
-echo     6   Scratch mouse  - move only      (feet steer the pointer)
-echo     7   Scratch mouse  - move + click   (stomping also clicks)
+echo     6   Santa's Sleigh Jump   (everyone jumps over the logs)
+echo     7   Chimney Drop          (15-second present delivery)
+echo     8   Floor Paint           (paint with your feet)
+echo     9   Scratch mouse  - move only      (feet steer the pointer)
+echo     0   Scratch mouse  - move + click   (stomping also clicks)
 echo.
 echo     C   Calibrate      (do this after moving the projector or LiDAR)
 echo     Q   Quit           (also stops the LiDAR)
 echo.
 echo   In a game:  Esc = back to this menu,  R = reset,  D = show feet,  C = targets
 echo.
-choice /c 1234567CQ /n /m "  Choose: "
+choice /c 1234567890CQ /n /m "  Choose: "
 set PICK=%errorlevel%
-if "%PICK%"=="9" goto quit
-if "%PICK%"=="8" goto calibrate
+if "%PICK%"=="12" goto quit
+if "%PICK%"=="11" goto calibrate
 
 if not exist calibration.json (
   echo.
@@ -47,8 +50,11 @@ if "%PICK%"=="2" call :game bubble_blitz.py
 if "%PICK%"=="3" call :game football_game.py
 if "%PICK%"=="4" call :game footprints.py
 if "%PICK%"=="5" call :game brick_breaker.py
-if "%PICK%"=="6" call :mouse
-if "%PICK%"=="7" call :mouse --click
+if "%PICK%"=="6" call :game santa_jump.py
+if "%PICK%"=="7" call :game chimney_drop.py
+if "%PICK%"=="8" call :game floor_paint.py
+if "%PICK%"=="9" call :mouse
+if "%PICK%"=="10" call :mouse --click
 goto menu
 
 rem ----------------------------------------------------------------

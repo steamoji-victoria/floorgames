@@ -22,6 +22,9 @@ RPLIDAR C1 --USB--> laptop: lidar_bridge.py --UDP 5005--> game (or lidar_mouse.p
 | `football_game.py` | Kick two balls into the nets |
 | `footprints.py` | Coloured footprints that follow each person and fade |
 | `brick_breaker.py` | Breakout, with the paddle moved by feet |
+| `santa_jump.py` | Santa's Sleigh Jump: everyone jumps to hop the sleigh over logs |
+| `chimney_drop.py` | Chimney Drop: stomp the glowing chimneys on a 5 x 5 town in 15 seconds |
+| `floor_paint.py` | Floor Paint: paint with your feet, with a toolbar, shapes, a floor keyboard for text, and PNG export |
 | `lidar_clamp/` | 3D-printable hold-down clamp for the C1 (STL + preview) |
 | `SETUP.txt` | Short setup notes |
 
@@ -59,12 +62,45 @@ Calibration rejects unsteady readings, a target measured twice, and targets out 
 | 3 | Football |
 | 4 | Footprints |
 | 5 | Brick breaker |
-| 6 | Scratch mouse, move only |
-| 7 | Scratch mouse, move + click |
+| 6 | Santa's Sleigh Jump |
+| 7 | Chimney Drop |
+| 8 | Floor Paint |
+| 9 | Scratch mouse, move only |
+| 0 | Scratch mouse, move + click |
 | C | Calibrate |
 | Q | Quit (stops the bridge) |
 
-In a game: **Esc** menu, **R** reset, **D** show detected feet, **C** show calibration targets, **Space** starts a Bubble Blitz round. Dragging the laptop's mouse acts as a test foot, so games can be tried without the LiDAR.
+In a game: **Esc** menu, **R** reset, **D** show detected feet, **C** show calibration targets, **Space** starts a Bubble Blitz or Chimney Drop round. Dragging the laptop's mouse acts as a test foot, so games can be tried without the LiDAR.
+
+![Santa's Sleigh Jump, Chimney Drop and Floor Paint](docs/images/new_games_preview.png)
+
+### Santa's Sleigh Jump
+
+Santa's sleigh races along a snowy street at night, and logs roll towards it. The LiDAR scans just above the floor, so it sees the players' legs; when most of the legs vanish at once (everyone's feet left the floor), the sleigh jumps. It works for one child or a group jumping together. Players stand on the floor to start, have 3 lives, and score a point per log; the road speeds up slowly. A **JUMP!** cue appears as each log arrives. **Space** also jumps; with the mouse, hold the button down and let go to jump.
+
+If jumps are missed or happen on their own, adjust `SEEN_RECENTLY` and `DROP_TO` at the top of `santa_jump.py`. The *legs seen* number in the bottom corner shows what the game is counting.
+
+### Chimney Drop
+
+A top-down town of 5 x 5 houses. Two chimneys glow at a time; jumping onto a glowing house delivers its present and lights another. Players stand in the START circle, then have 15 seconds; the best score of the day is shown. `LIT_AT_ONCE` sets how many chimneys glow together (1 suits a single player).
+
+### Floor Paint
+
+The left 10% of the picture is a toolbar; stepping on a button uses it:
+
+| Button | What it does |
+| --- | --- |
+| Brush, Circle, Square, Aa (text) | Choose the tool |
+| 8 colours | Choose the colour (white works as an eraser) |
+| Size | Cycles small, medium, large |
+| Undo / Save | Stand on it for a moment. Save writes `paintings/painting_<date>_<time>.png` |
+| Clear | Stand on it for 1.5 s (Undo brings the picture back) |
+
+- **Brush:** every foot on the canvas paints.
+- **Circle / Square:** stand still and a shape appears under you, growing while you stay; step off to drop it.
+- **Text:** a large keyboard appears on the floor. Stand on a letter briefly to type it, then **DONE**, then stand where the words should go. The laptop keyboard types too.
+
+Laptop keys: **Z** undo, **S** save, **R** clear.
 
 ## Command line
 
@@ -93,7 +129,7 @@ Start with `py lidar_check.py`. It runs unattended and writes `lidar_report_<dat
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Health ERROR, code 4 | Supply voltage too low (Slamtec FAQ 3.1.2) Connect the LiDAR through a powered USB hub; keep the USB cable under 1 m |
+| Health ERROR, code 4 | Supply voltage too low (Slamtec FAQ 3.1.2) | Connect the LiDAR through a powered USB hub; keep the USB cable under 1 m |
 | USB drops a few seconds after a scan starts, no data | Motor/laser start-up current pulls USB power down | Same as above, or a powered USB hub |
 | *Write timeout* / *semaphore timeout* | Same, or the CP210x driver | Fix power first; then try Silicon Labs' older CP210x VCP driver |
 | *Can't open COMx* (access denied) | RoboStudio or another bridge has the port | Close them; **Q** in the menu stops the bridge |

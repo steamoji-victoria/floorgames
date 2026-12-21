@@ -28,7 +28,11 @@ STEAMOJI FLOOR GAMES - NEW COMPUTER SETUP (Windows)
 7. In a game: Esc = back to the menu, R = reset, D = show feet, C = show targets.
    Mouse drag = a test foot (no LiDAR needed).
 
-Round logo: steamoji_victoria_round.png (included). Football / brick breaker / footprints show it.
+Round logo: steamoji_victoria_round.png (included). Football, brick breaker, footprints and the new games show it.
+
+Games in the menu: 1 Bubbles, 2 Bubble Blitz, 3 Football, 4 Footprints, 5 Brick breaker,
+   6 Santa's Sleigh Jump, 7 Chimney Drop, 8 Floor Paint, 9/0 Scratch mouse, C calibrate, Q quit.
+Floor Paint saves pictures into the  paintings  folder.
 
 Manual commands (if you ever need them):
    py lidar_bridge.py background | calibrate | run   [--port COM4]
