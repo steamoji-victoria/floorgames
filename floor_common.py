@@ -185,6 +185,8 @@ def run_game(game_class, title):
             except BlockingIOError:
                 break
             points = [(u * w, v * h) for u, v in json.loads(data)["feet"]]
+        if points is not None and hasattr(game, "on_scan"):
+            game.on_scan(points, now)       # raw feet from each new LiDAR scan, for games that need it fast
         feet = list(tracker.update(points, now))
 
         # Mouse stands in for a foot while the button is held.

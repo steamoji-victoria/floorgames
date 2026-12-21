@@ -76,9 +76,9 @@ In a game: **Esc** menu, **R** reset, **D** show detected feet, **C** show calib
 
 ### Santa's Sleigh Jump
 
-Santa's sleigh races along a snowy street at night, and logs roll towards it. The LiDAR scans just above the floor, so it sees the players' legs; when most of the legs vanish at once (everyone's feet left the floor), the sleigh jumps. It works for one child or a group jumping together. Players stand on the floor to start, have 3 lives, and score a point per log; the road speeds up slowly. A **JUMP!** cue appears as each log arrives. **Space** also jumps; with the mouse, hold the button down and let go to jump.
+Santa's sleigh races along a snowy street at night, and logs roll towards it. The LiDAR scans just above the floor, so it sees the players' legs; the first scan in which most of the legs have vanished (everyone's feet left the floor) makes the sleigh jump, usually within a tenth of a second. Jumping again while the sleigh is in the air gives a **double jump** that takes it higher and keeps it up longer. It works for one child or a group jumping together. Players stand on the floor to start, have 3 lives, and score a point per log; the road speeds up slowly. A **JUMP!** cue appears as each log arrives. **Space** also jumps (twice for a double jump); with the mouse, hold the button down and let go to jump.
 
-If jumps are missed or happen on their own, adjust `SEEN_RECENTLY` and `DROP_TO` at the top of `santa_jump.py`. The *legs seen* number in the bottom corner shows what the game is counting.
+If jumps are missed or happen on their own, adjust `DROP_TO` and `SCANS_TO_JUMP` at the top of `santa_jump.py`; `RISE_TIME`, `FALL_TIME`, `CUE_SECONDS` and `DOUBLE_JUMP` set how the jump feels. The *legs seen* number in the bottom corner shows what the game is counting.
 
 ### Chimney Drop
 

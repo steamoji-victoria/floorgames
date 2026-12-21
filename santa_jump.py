@@ -4,13 +4,15 @@ Santa's Sleigh Jump - Santa races through a snowy town at night. Logs roll onto 
 everyone JUMPS to make the sleigh hop over them.
 
 How the jump is spotted: the LiDAR scans just above the floor, so while kids stand in the
-play area it sees their legs. When most of the legs vanish for a moment (everyone's feet
-left the floor), the sleigh jumps. Works for one kid or a whole group jumping together.
+play area it sees their legs. The first scan where most of the legs have vanished (everyone's
+feet left the floor) makes the sleigh jump. Works for one kid or a whole group jumping together.
+Jump again while the sleigh is in the air for a DOUBLE JUMP that takes it higher.
 
 Flow:  stand on the floor to start -> 3-2-1 -> jump the logs (3 lives) -> your score -> again.
 
 Run:  py santa_jump.py --display 1        (needs lidar_bridge.py running)
-Keys: Space = jump (or start), R = back to the start screen, C targets, D feet, Esc quit.
+Keys: Space = jump (press again in the air to double jump; also starts), R = back to the
+      start screen, C targets, D feet, Esc quit.
       Mouse: hold the button down (a foot on the floor), let go to jump.
 """
 
@@ -27,16 +29,23 @@ LIVES = 3
 START_SPEED = 0.28          # road speed at the start, screen widths per second
 TOP_SPEED = 0.50            # it speeds up a little with every log jumped, up to this
 SPEED_STEP = 0.012
-JUMP_TIME = 1.1             # seconds in the air (long and floaty, so kids can make it)
-JUMP_HEIGHT = 0.30          # how high, fraction of screen height
+JUMP_HEIGHT = 0.28          # how high one jump goes, fraction of screen height
+RISE_TIME = 0.36            # seconds to the top: short, so the sleigh leaps the moment you do
+FALL_TIME = 0.85            # seconds back down: longer, so it hangs in the air (kinder timing)
+DOUBLE_JUMP = True          # jump again in mid-air to go higher
+DOUBLE_BOOST = 0.9          # strength of the second jump compared with the first
+JUMP_BUFFER = 0.15          # a jump spotted this soon before landing still happens on landing
+CUE_SECONDS = 0.8           # "JUMP!" shows this long before a log reaches the sleigh
+HITBOX = (0.35, 1.2)        # part of the sleigh (front to back, in sleigh sizes) that can hit a log
 START_DWELL = 1.0           # seconds someone must stand on the floor to start
 COUNTDOWN = 3
 RESULT_SECONDS = 6
 
 # Jump detection - tune these if jumps are missed or happen by themselves.
-SEEN_RECENTLY = 0.17        # a leg not seen for longer than this counts as "off the floor" (LiDAR is ~10 scans/s)
 BASELINE_WINDOW = 1.0       # look back this far to see how many legs are normally on the floor
 DROP_TO = 0.4               # jump when legs on the floor fall to this fraction of normal (2 legs -> 0, 5 -> 2)
+SCANS_TO_JUMP = 1           # scans in a row with the legs gone before jumping (2 = steadier but ~0.1 s slower)
+MOUSE_SEEN = 0.12           # testing with the mouse (no LiDAR): a released button counts after this long
 
 NIGHT_TOP, NIGHT_BOTTOM = (6, 8, 30), (34, 40, 100)
 SNOW = (215, 225, 245)
@@ -46,23 +55,45 @@ WINDOW_DARK = (30, 34, 60)
 
 
 class JumpDetector:
-    """Counts legs on the floor and reports a jump when most of them vanish at once."""
+    """Counts legs on the floor and reports a jump when most of them vanish at once.
+
+    With the LiDAR it works scan by scan (straight from the bridge, about 10 a second), so a
+    jump is spotted in the very first scan after the feet leave the floor. Without the LiDAR
+    it falls back to the tracked feet, which is how the mouse test-foot works.
+    """
 
     def __init__(self):
         self.history = deque()
         self.count = self.normal = 0
         self.low = False
+        self.low_scans = 0
+        self.last_scan = -1.0
+        self.jump_ready = False
 
-    def update(self, feet, now):
-        self.count = sum(1 for f in feet if now - f.seen < SEEN_RECENTLY)
-        self.history.append((now, self.count))
+    def check(self, count, now, recent):
+        self.count = count
+        self.history.append((now, count))
         while self.history and self.history[0][0] < now - BASELINE_WINDOW:
             self.history.popleft()
-        # "Normal" = most legs seen recently, ignoring the last fraction of a second (the jump itself).
-        self.normal = max((c for t, c in self.history if t < now - SEEN_RECENTLY * 1.5), default=0)
-        low = self.normal >= 1 and self.count <= int(self.normal * DROP_TO)
-        jumped = low and not self.low                 # one jump per take-off
-        self.low = low
+        # "Normal" = most legs seen lately, leaving out the last moment (the jump itself).
+        self.normal = max((c for t, c in self.history if t < now - recent), default=0)
+        low = self.normal >= 1 and count <= int(self.normal * DROP_TO)
+        self.low_scans = self.low_scans + 1 if low else 0
+        if low and not self.low and self.low_scans >= SCANS_TO_JUMP:
+            self.jump_ready = True                    # one jump per take-off
+            self.low = True
+        elif not low:
+            self.low = False
+
+    def on_scan(self, points, now):
+        self.last_scan = now
+        self.check(len(points), now, recent=0.15)
+
+    def update(self, feet, now):
+        """Call every frame. Returns True once for each jump spotted."""
+        if now - self.last_scan > 0.5:                # no LiDAR scans coming in: use the mouse foot
+            self.check(sum(1 for f in feet if now - f.seen < MOUSE_SEEN), now, recent=MOUSE_SEEN * 1.5)
+        jumped, self.jump_ready = self.jump_ready, False
         return jumped
 
 
@@ -198,8 +229,9 @@ class SantaJump:
         self.sleigh = make_sleigh(self.unit)
         self.sx = int(w * 0.12)
         self.log_r = int(h * 0.045)
-        self.g = 8 * JUMP_HEIGHT * h / JUMP_TIME ** 2
-        self.v0 = 4 * JUMP_HEIGHT * h / JUMP_TIME
+        self.g_up = 2 * JUMP_HEIGHT * h / RISE_TIME ** 2      # strong pull on the way up: a quick leap
+        self.g_down = 2 * JUMP_HEIGHT * h / FALL_TIME ** 2    # gentle on the way down: hang time
+        self.v0 = self.g_up * RISE_TIME
         self.moon = load_badge(int(h * 0.2))
         gr = int(h * 0.2)
         self.glow = pygame.Surface((gr * 2, gr * 2), pygame.SRCALPHA)
@@ -223,6 +255,7 @@ class SantaJump:
         self.logs, self.particles, self.popups = [], [], []
         self.score, self.lives = 0, LIVES
         self.y_off = self.vy = 0.0
+        self.jumps, self.buffered = 0, -1.0
         self.hurt_until = 0.0
         self.speed = START_SPEED
         self.next_gap = self.w * 0.6
@@ -232,10 +265,22 @@ class SantaJump:
     def go(self, state):
         self.state, self.t0 = state, self.now
 
+    def on_scan(self, points, now):
+        self.detector.on_scan(points, now)
+
     def jump(self):
-        if self.y_off <= 0 and self.state == "play":
-            self.vy = self.v0
-            self.y_off = 0.001
+        if self.state != "play":
+            return
+        if self.y_off <= 0:
+            self.vy, self.y_off, self.jumps = self.v0, 0.001, 1
+        elif DOUBLE_JUMP and self.jumps == 1:
+            self.vy, self.jumps = self.v0 * DOUBLE_BOOST, 2
+            x, y = self.sx + self.unit * 0.8, self.ground - self.y_off
+            self.particles += [Particle(x, y, random.choice([YELLOW, WHITE, (255, 230, 150)]), self.h * 0.5)
+                               for _ in range(22)]
+            self.popups.append([x + self.unit * 1.9, y - self.unit * 0.7, 0.9, "DOUBLE JUMP!"])
+        else:
+            self.buffered = self.now                  # too late for another: jump as soon as it lands
 
     def on_key(self, key):
         if key == pygame.K_SPACE:
@@ -248,7 +293,7 @@ class SantaJump:
         """The part of the sleigh that can hit a log (a bit smaller than the picture, to be kind)."""
         s = self.unit
         bottom = self.ground - self.y_off
-        return pygame.Rect(self.sx + int(0.3 * s), int(bottom - 0.45 * s), int(1.05 * s), int(0.45 * s))
+        return pygame.Rect(self.sx + int(HITBOX[0] * s), int(bottom - 0.4 * s), int((HITBOX[1] - HITBOX[0]) * s), int(0.4 * s))
 
     # ------------------------------------------------------------ update
     def update(self, dt, feet, now):
@@ -276,9 +321,12 @@ class SantaJump:
 
         if self.y_off > 0:                                     # in the air
             self.y_off += self.vy * dt
-            self.vy -= self.g * dt
+            self.vy -= (self.g_up if self.vy > 0 else self.g_down) * dt
             if self.y_off <= 0:
                 self.y_off = self.vy = 0.0
+                self.jumps = 0
+                if now - self.buffered < JUMP_BUFFER:
+                    self.jump()
 
         if self.state == "ready":
             self.dwell = self.dwell + dt if self.detector.count > 0 else max(0.0, self.dwell - dt)
@@ -302,7 +350,7 @@ class SantaJump:
         self.next_gap -= v * dt
         if self.next_gap <= 0:
             self.logs.append({"x": self.w + self.log_r * 2, "passed": False})
-            air = v * JUMP_TIME                                # room to land before the next log
+            air = v * (RISE_TIME + FALL_TIME)                  # room to land before the next log
             self.next_gap = random.uniform(air + 0.25 * self.w, air + 0.75 * self.w)
         box = self.sleigh_box()
         for log in self.logs[:]:
@@ -325,7 +373,7 @@ class SantaJump:
                 log["passed"] = True
                 self.score += 1
                 self.speed = min(TOP_SPEED, self.speed + SPEED_STEP)
-                self.popups.append([lx, ly - r * 2, 1.0])
+                self.popups.append([lx, ly - r * 2, 1.0, "+1"])
             if lx < -r * 2:
                 self.logs.remove(log)
 
@@ -372,8 +420,8 @@ class SantaJump:
 
         for p in self.particles:
             pygame.draw.circle(surf, p.colour, (int(p.x), int(p.y)), max(1, int(8 * p.life)))
-        for x, y, life in self.popups:
-            draw_text(surf, "+1", small, YELLOW, (int(x), int(y)))
+        for x, y, life, text in self.popups:
+            draw_text(surf, text, small, YELLOW, (int(x), int(y)))
         for x, y, r in self.flakes:
             pygame.draw.circle(surf, WHITE, (int(x), int(y)), int(r))
 
@@ -385,10 +433,10 @@ class SantaJump:
                 pygame.draw.rect(surf, col, (cx, int(h * 0.03), int(h * 0.055), int(h * 0.055)), border_radius=4)
                 pygame.draw.rect(surf, YELLOW if i < self.lives else (90, 90, 120),
                                  (cx + int(h * 0.023), int(h * 0.03), int(h * 0.01), int(h * 0.055)))
-            ahead = [lg["x"] for lg in self.logs if lg["x"] > self.sleigh_box().right]
+            ahead = [lg["x"] for lg in self.logs if lg["x"] + self.log_r > self.sleigh_box().right]
             if ahead and self.y_off <= 0:
                 secs = (min(ahead) - self.log_r - self.sleigh_box().right) / (self.speed * w)
-                if secs < 0.75:
+                if 0 < secs < CUE_SECONDS:
                     draw_text(surf, "JUMP!", big, YELLOW, (int(w * 0.5), int(h * 0.42)))
         elif self.state == "ready":
             pygame.draw.rect(surf, BLUE, (int(w * 0.14), int(h * 0.04), int(w * 0.66), int(h * 0.42)), border_radius=24)
