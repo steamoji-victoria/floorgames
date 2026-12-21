@@ -95,6 +95,7 @@ The left 10% of the picture is a toolbar; stepping on a button uses it:
 | Size | Cycles small, medium, large |
 | Undo / Save | Stand on it for a moment. Save writes `paintings/painting_<date>_<time>.png` |
 | Clear | Stand on it for 1.5 s (Undo brings the picture back) |
+| Logo / HIDE (top) | Stand on it for a moment to hide the toolbar and paint the whole floor; a small **TOOLS** tab in the corner brings it back |
 
 - **Brush:** every foot on the canvas paints.
 - **Circle / Square:** stand still and a shape appears under you, growing while you stay; step off to drop it.
@@ -113,6 +114,7 @@ The left 10% of the picture is a toolbar; stepping on a button uses it:
 | Delete or R | Clear (Z brings it back) |
 | While typing | Enter = done; Enter again = put it in the middle (or click or stand where it goes); Backspace edits; Esc stops typing |
 | Ctrl+Z, Ctrl+S | Undo and save, even while typing |
+| Tab | Hide or show the toolbar |
 | H | Show or hide the shortcut list |
 | D, C | Show detected feet, calibration targets |
 | Esc | Quit (when not typing) |

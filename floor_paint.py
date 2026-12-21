@@ -8,6 +8,8 @@ Toolbar on the left (step on a button to use it):
     Size                                step on it to cycle small -> medium -> large
     Undo, Save (stand for a moment)     Save writes a PNG into the paintings folder
     Clear (stand for 1.5 s)
+    Logo / HIDE at the top (stand for a moment) hides the toolbar to paint the whole floor;
+    a small TOOLS tab stays in the corner to bring it back.
 
 Brush:  walk on the canvas and every foot paints.
 Circle / Square:  stand still - a shape appears under you and grows while you stay. Step off to drop it.
@@ -22,7 +24,7 @@ Laptop keyboard (press H in the app to show this list on the floor):
     Z undo   S save PNG   Delete or R clear (Z brings it back)
     While typing: Enter = done, Enter again = put it in the middle (or click / stand where
     it goes), Backspace edits, Esc stops typing. Ctrl+Z and Ctrl+S work while typing.
-    H help   D show feet   C calibration targets   Esc quit
+    Tab hide / show the toolbar   H help   D show feet   C calibration targets   Esc quit
 Mouse: drag = a foot; click the toolbar like a foot; a click places finished text.
 """
 
@@ -66,6 +68,7 @@ HELP = [
     ("Typing", "Enter = done, Enter again = middle (or click/stand there)"),
     ("", "Backspace edits, Esc stops typing"),
     ("Ctrl+Z  Ctrl+S", "undo / save, even while typing"),
+    ("Tab", "hide / show the toolbar"),
     ("H", "show / hide this list"),
     ("D  /  C", "show feet / calibration targets"),
     ("Esc", "quit"),
@@ -81,7 +84,8 @@ class FloorPaint:
     def __init__(self, w, h):
         self.w, self.h = w, h
         self.sb = int(w * SIDEBAR)
-        self.canvas = pygame.Surface((w - self.sb, h))
+        self.canvas = pygame.Surface((w, h))      # full width: the toolbar sits on top and can be hidden
+        self.toolbar = True
         self.font_cache = {}
         self.badge = load_badge(min(self.sb - 16, int(h * 0.085)))
         self.tool, self.colour, self.size = "brush", COLOURS[0], 1
@@ -98,6 +102,7 @@ class FloorPaint:
         self.pending = {}             # foot id -> [x, y, born] shape or text growing under a foot
         self.last_paint = 0.0
         self.feet = []
+        self.toggle_block = set()     # feet that just used the hide/show button
         self.started = False
         self.reset()
         self.say("Laptop: press H for keyboard shortcuts", 6)
@@ -117,6 +122,9 @@ class FloorPaint:
                         Button(cell(1, 0), "tool", "square"), Button(cell(1, 1), "tool", "text")]
         for i, c in enumerate(COLOURS):
             self.buttons.append(Button(cell(2 + i // 2, i % 2), "colour", c))
+        self.buttons.append(Button((pad, pad, sb - 2 * pad, top - pad), "toggle", dwell=0.6))   # hide the toolbar
+        tab = int(h * 0.11)
+        self.show_tab = Button((pad, pad, tab, tab), "toggle", dwell=0.6)                       # bring it back
         self.buttons += [Button(cell(6, 0, 2), "size"),
                          Button(cell(7, 0), "undo", dwell=0.4), Button(cell(7, 1), "save", dwell=0.8),
                          Button(cell(8, 0, 2), "clear", dwell=1.5)]
@@ -186,8 +194,18 @@ class FloorPaint:
         self.text, self.text_stage = "", "keys"
         self.pending.clear()
 
+    @property
+    def left(self):                   # left edge of the paintable area
+        return self.sb if self.toolbar else 0
+
+    def toggle_toolbar(self):
+        self.toolbar = not self.toolbar
+        self.say("Toolbar on" if self.toolbar else "Toolbar hidden - step on the corner tab (or Tab key) to bring it back", 4)
+
     def press(self, b):
-        if b.kind == "tool":
+        if b.kind == "toggle":
+            self.toggle_toolbar()
+        elif b.kind == "tool":
             self.set_tool(b.value)
         elif b.kind == "colour":
             self.colour = b.value
@@ -214,7 +232,7 @@ class FloorPaint:
             self.text += k
 
     def middle(self):
-        return (self.w - self.sb) / 2, self.h * 0.35
+        return self.left + (self.w - self.left) / 2, self.h * 0.35
 
     def on_type(self, e):
         """Laptop keys while the text tool is on: they type, except for the few below."""
@@ -223,6 +241,8 @@ class FloorPaint:
             self.undo()
         elif ctrl and e.key == pygame.K_s:
             self.save()
+        elif e.key == pygame.K_TAB:
+            self.toggle_toolbar()
         elif e.key == pygame.K_ESCAPE:                     # stop typing, back to the last tool
             self.set_tool(self.prev_tool)
             self.say(self.prev_tool.capitalize())
@@ -266,6 +286,8 @@ class FloorPaint:
         elif key == pygame.K_DELETE:
             self.reset()
             self.say("Cleared - Z brings it back")
+        elif key == pygame.K_TAB:
+            self.toggle_toolbar()
         elif key in (pygame.K_h, pygame.K_F1, pygame.K_SLASH):
             self.show_help = not self.show_help
 
@@ -290,7 +312,7 @@ class FloorPaint:
     def update(self, dt, feet, now):
         self.now = now
         ids = {f.id for f in feet}
-        targets = list(self.buttons)
+        targets = list(self.buttons) if self.toolbar else [self.show_tab]
         if self.tool == "text" and self.text_stage == "keys":
             targets += self.keys
 
@@ -299,14 +321,20 @@ class FloorPaint:
             st = self.standing.get(f.id)
             if st is None or st[0] is not b:
                 st = self.standing[f.id] = [b, now, False]
+            if not (b and b.kind == "toggle"):
+                self.toggle_block.discard(f.id)
             if b and not st[2] and now - st[1] >= b.dwell:
                 st[2] = True
+                if b.kind == "toggle":
+                    if f.id in self.toggle_block:        # same foot that just toggled: wait until it steps off
+                        continue
+                    self.toggle_block = {g.id for g in feet}
                 self.press(b)
 
-            on_canvas = b is None and f.x >= self.sb
+            on_canvas = b is None and f.x >= self.left
             if self.tool == "text" and self.text_stage == "keys" and self.keyboard_rect.collidepoint(f.x, f.y):
                 on_canvas = False
-            cx, cy = f.x - self.sb, f.y
+            cx, cy = f.x, f.y
             if not on_canvas:
                 self.last_pt.pop(f.id, None)
                 self.anchor.pop(f.id, None)
@@ -344,8 +372,8 @@ class FloorPaint:
 
         if self.tool == "text" and self.text_stage == "place" and pygame.mouse.get_pressed()[0]:
             mx, my = pygame.mouse.get_pos()                  # a mouse click places the text at once
-            if mx >= self.sb:
-                self.commit(mx - self.sb, my, now)
+            if mx >= self.left:
+                self.commit(mx, my, now)
         for fid in list(self.pending):                       # foot lifted: drop its shape
             if fid not in ids:
                 self.commit(*self.pending.pop(fid))
@@ -359,10 +387,19 @@ class FloorPaint:
         r = b.rect
         selected = ((b.kind == "tool" and b.value == self.tool) or (b.kind == "colour" and b.value == self.colour))
         fill = b.value if b.kind == "colour" else BUTTON
-        pygame.draw.rect(surf, fill, r, border_radius=10)
-        pygame.draw.rect(surf, YELLOW if selected else (90, 96, 150), r, 6 if selected else 2, border_radius=10)
+        if b.kind != "toggle":
+            pygame.draw.rect(surf, fill, r, border_radius=10)
+            pygame.draw.rect(surf, YELLOW if selected else (90, 96, 150), r, 6 if selected else 2, border_radius=10)
         c, s = r.center, min(r.width, r.height)
-        if b.kind == "tool":
+        if b.kind == "toggle":
+            pygame.draw.rect(surf, PANEL, r, border_radius=10)                  # covers the plain button fill
+            if self.badge and self.toolbar:
+                surf.blit(self.badge, self.badge.get_rect(midleft=(r.left + 4, c[1])))
+                draw_text(surf, "HIDE", int(r.height * 0.24), (170, 175, 220), (r.right - int(r.width * 0.2), c[1]))
+            else:
+                pygame.draw.rect(surf, (90, 96, 150), r, 3, border_radius=10)
+                draw_text(surf, "TOOLS", int(r.height * 0.24), WHITE, c)
+        elif b.kind == "tool":
             if b.value == "brush":
                 pts = [(r.left + r.width * k / 6, c[1] + (s * 0.18 if k % 2 else -s * 0.18)) for k in range(1, 6)]
                 pygame.draw.lines(surf, self.colour if self.colour != BUTTON else WHITE, False, pts, max(4, s // 10))
@@ -388,7 +425,7 @@ class FloorPaint:
             draw_text(surf, label, int(r.height * (0.5 if len(label) == 1 else 0.3)), WHITE, c)
         # small laptop-key hint in the corner of each toolbar button
         hint = {"brush": "B", "circle": "O", "square": "Q", "text": "T", "size": "[ ]", "undo": "Z",
-                "save": "S", "clear": "Del"}.get(b.value if b.kind == "tool" else b.kind)
+                "save": "S", "clear": "Del", "toggle": "Tab"}.get(b.value if b.kind == "tool" else b.kind)
         if b.kind == "colour":
             hint = str(COLOURS.index(b.value) + 1)
         if hint:
@@ -402,7 +439,7 @@ class FloorPaint:
                 pygame.draw.rect(surf, YELLOW, (r.left + 6, r.bottom - 14, int((r.width - 12) * k), 8), border_radius=4)
 
     def draw_help(self, surf):
-        w, h, sb = self.w, self.h, self.sb
+        w, h, sb = self.w, self.h, self.left
         line = int(h * 0.052)
         panel = pygame.Rect(0, 0, int((w - sb) * 0.8), line * (len(HELP) + 2))
         panel.center = (sb + (w - sb) // 2, h // 2)
@@ -422,18 +459,18 @@ class FloorPaint:
             surf.blit(img, img.get_rect(midleft=(split + 10, y)))
 
     def draw(self, surf):
-        w, h, sb = self.w, self.h, self.sb
-        surf.blit(self.canvas, (sb, 0))
+        w, h, sb = self.w, self.h, self.left
+        surf.blit(self.canvas, (0, 0))
 
         # shapes still growing under a foot (not on the canvas yet)
         for x, y, born in self.pending.values():
             rr = int(self.shape_r(born))
             if self.tool == "circle":
-                pygame.draw.circle(surf, self.colour, (int(x) + sb, int(y)), rr)
-                pygame.draw.circle(surf, (120, 120, 120), (int(x) + sb, int(y)), rr, 2)
+                pygame.draw.circle(surf, self.colour, (int(x), int(y)), rr)
+                pygame.draw.circle(surf, (120, 120, 120), (int(x), int(y)), rr, 2)
             else:
-                pygame.draw.rect(surf, self.colour, (int(x) + sb - rr, int(y) - rr, 2 * rr, 2 * rr))
-                pygame.draw.rect(surf, (120, 120, 120), (int(x) + sb - rr, int(y) - rr, 2 * rr, 2 * rr), 2)
+                pygame.draw.rect(surf, self.colour, (int(x) - rr, int(y) - rr, 2 * rr, 2 * rr))
+                pygame.draw.rect(surf, (120, 120, 120), (int(x) - rr, int(y) - rr, 2 * rr, 2 * rr), 2)
 
         # where each foot is, and how close it is to starting a shape
         for f in self.feet:
@@ -469,12 +506,13 @@ class FloorPaint:
             draw_text(surf, f'Stand where "{self.text}" should go  (laptop: Enter = middle)', int(h * 0.045), (90, 90, 90),
                       (sb + (w - sb) // 2, int(h * 0.06)))
 
-        # toolbar
-        pygame.draw.rect(surf, PANEL, (0, 0, sb, h))
-        if self.badge:
-            surf.blit(self.badge, self.badge.get_rect(center=(sb // 2, int(h * 0.05))))
-        for b in self.buttons:
-            self.draw_button(surf, b)
+        # toolbar, or the little tab that brings it back
+        if self.toolbar:
+            pygame.draw.rect(surf, PANEL, (0, 0, sb, h))
+            for b in self.buttons:
+                self.draw_button(surf, b)
+        else:
+            self.draw_button(surf, self.show_tab)
 
         if self.show_help:
             self.draw_help(surf)
