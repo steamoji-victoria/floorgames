@@ -90,7 +90,7 @@ If jumps are missed or happen on their own, adjust `DROP_TO` and `SCANS_TO_JUMP`
 
 ### Chimney Drop
 
-A top-down town of 5 x 5 houses. Two chimneys glow at a time; jumping onto a glowing house delivers its present and lights another. Players stand in the START circle, then have 15 seconds; the best score of the day is shown. `LIT_AT_ONCE` sets how many chimneys glow together (1 suits a single player).
+A snowy town of 5 x 5 houses, drawn in 3D-looking isometric view. Two chimneys glow at a time; jumping onto a glowing house delivers its present and lights another. Players stand in the START circle, then have 15 seconds; the best score of the day is shown. `LIT_AT_ONCE` sets how many chimneys glow together (1 suits a single player). A house counts wherever it is drawn, plus its yard; where houses overlap, the one in front wins. `VIEW = "top"` at the top of `chimney_drop.py` switches to the straight-down view, whose houses are bigger targets (about 35 cm across against about 25 cm on a 2.6 m wide picture).
 
 ### Floor Paint
 
