@@ -10,6 +10,7 @@ STEAMOJI FLOOR GAMES - NEW COMPUTER SETUP (Windows)
 
 4. LiDAR driver: plug in the RPLIDAR C1. If no COM port appears in Device Manager
    (Ports (COM & LPT)), install the CP210x USB-UART driver from Silicon Labs, then replug.
+   Driver download: https://www.silabs.com/software-and-tools/usb-to-uart-bridge-vcp-drivers
    The menu finds the port by itself (set PORT=COM3 etc. in the .bat only if it can't).
 
 5. Projector: Win+P -> Extend. Projector is usually display 1.

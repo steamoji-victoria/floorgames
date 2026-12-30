@@ -40,7 +40,7 @@ RPLIDAR C1 --USB--> laptop: lidar_bridge.py --UDP 5005--> game (or lidar_mouse.p
 
 1. Install Python 3.12 or newer from python.org (tick **Add python.exe to PATH**).
 2. In this folder: `py -m pip install -r requirements.txt` (pyserial, numpy, pygame-ce).
-3. Plug in the LiDAR; it should appear in Device Manager as **Silicon Labs CP210x USB to UART Bridge (COMx)**. If not, install the Silicon Labs CP210x driver.
+3. Plug in the LiDAR; it should appear in Device Manager as **Silicon Labs CP210x USB to UART Bridge (COMx)**. If not, install the [Silicon Labs CP210x driver](https://www.silabs.com/software-and-tools/usb-to-uart-bridge-vcp-drivers).
 4. Run `py lidar_check.py`: it should report the LiDAR's model and a healthy scan.
 5. Connect the projector and press **Win+P → Extend**.
 6. Double-click `Floor Games.bat`. The first time, it runs calibration.
@@ -158,7 +158,7 @@ Start with `py lidar_check.py`. It runs unattended and writes `lidar_report_<dat
 | --- | --- | --- |
 | Health ERROR, code 4 | Supply voltage too low (Slamtec FAQ 3.1.2) | Connect the LiDAR through a powered USB hub; keep the USB cable under 1 m |
 | USB drops a few seconds after a scan starts, no data | Motor/laser start-up current pulls USB power down | Same as above, or a powered USB hub |
-| *Write timeout* / *semaphore timeout* | Same, or the CP210x driver | Fix power first; then try Silicon Labs' older CP210x VCP driver |
+| *Write timeout* / *semaphore timeout* | Same, or the CP210x driver | Fix power first; then try Silicon Labs' older [CP210x VCP driver](https://www.silabs.com/software-and-tools/usb-to-uart-bridge-vcp-drivers) |
 | *Can't open COMx* (access denied) | RoboStudio or another bridge has the port | Close them; **Q** in the menu stops the bridge |
 | Feet land in the wrong place | Something moved since calibration | Recalibrate |
 | Ghost feet | Something new in the play area | Clear it and recalibrate |
