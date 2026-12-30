@@ -4,6 +4,8 @@ Interactive projected floor games for kids. A Slamtec RPLIDAR C1 lying on the fl
 
 ![Floor games](docs/images/floor_games_preview.png)
 
+<a href="https://www.instagram.com/reel/DhD1fI1xjxu/?utm_source=ig_web_copy_link&avpt=MzRlODBiNWFlZA==" target="_blank" rel="noopener noreferrer">View this on a recent Steamoji Victoria IG Reel</a>
+
 ```
 RPLIDAR C1 --USB--> laptop: lidar_bridge.py --UDP 5005--> game (or lidar_mouse.py) --HDMI--> projector --> floor
 ```
@@ -93,6 +95,8 @@ If jumps are missed or happen on their own, adjust `DROP_TO` and `SCANS_TO_JUMP`
 A top-down town of 5 x 5 houses. Two chimneys glow at a time; jumping onto a glowing house delivers its present and lights another. Players stand in the START circle, then have 15 seconds; the best score of the day is shown. `LIT_AT_ONCE` sets how many chimneys glow together (1 suits a single player).
 
 ### Floor Paint
+
+Recommendation: Print off the keyboard shortcuts and hide the toolbar, so that someone can change the tools while the kids focus on drawing, etc. Toolbar button accuracy is challenging with feet.
 
 The left 10% of the picture is a toolbar; stepping on a button uses it:
 
