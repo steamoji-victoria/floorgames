@@ -72,7 +72,14 @@ Calibration rejects unsteady readings, a target measured twice, and targets out 
 
 In a game: **Esc** menu, **R** reset, **D** show detected feet, **C** show calibration targets, **Space** starts a Bubble Blitz or Chimney Drop round. Dragging the laptop's mouse acts as a test foot, so games can be tried without the LiDAR.
 
-![Santa's Sleigh Jump, Chimney Drop and Floor Paint](docs/images/new_games_preview.png)
+### The games
+
+| | |
+| --- | --- |
+| ![Bubbles](docs/images/game_bubbles.png)<br>**1 Bubbles:** stomp the Steamoji bubbles as they drift across the floor. | ![Bubble Blitz](docs/images/game_bubble_blitz.png)<br>**2 Bubble Blitz:** pop as many bubbles as you can in 15 seconds. |
+| ![Football](docs/images/game_football.png)<br>**3 Football:** kick two balls into the nets. | ![Footprints](docs/images/game_footprints.png)<br>**4 Footprints:** coloured footprints follow each person and fade. |
+| ![Brick breaker](docs/images/game_brick_breaker.png)<br>**5 Brick breaker:** move the paddle with your feet. | ![Santa's Sleigh Jump](docs/images/game_santa_jump.png)<br>**6 Santa's Sleigh Jump:** everyone jumps to hop the sleigh over logs. |
+| ![Chimney Drop](docs/images/game_chimney_drop.png)<br>**7 Chimney Drop:** stomp the glowing chimneys in 15 seconds. | ![Floor Paint](docs/images/game_floor_paint.png)<br>**8 Floor Paint:** paint the floor with your feet. |
 
 ### Santa's Sleigh Jump
 
