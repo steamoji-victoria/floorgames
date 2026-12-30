@@ -33,7 +33,7 @@ RPLIDAR C1 --USB--> laptop: lidar_bridge.py --UDP 5005--> game (or lidar_mouse.p
 - Slamtec RPLIDAR C1 with its USB adapter board (460800 baud, CP210x USB-serial) (Amazon Link: https://link.amazon/B0a4mjoQg )
 - Windows 10/11 laptop
 - Projector, mounted high and angled down at the floor (Front/Ceiling projection mode). Recommend at least 3000 lumens. I used the Epson EpiqVision Flex CO-W01 (Amazon Link: https://link.amazon/B0cD6VO51)
-- A powered USB hub (own wall adapter, 5 V 2 A or more) between the laptop and the LiDAR is strongly recommended; see Troubleshooting
+- A powered USB hub (own wall adapter, 5 V 2 A or more) between the laptop and the LiDAR is strongly recommended; see Troubleshooting (Amazon Link: https://link.amazon/B0g0YYfNF)
 - Mounting plate for the LiDAR (e.g. 2' x 2' 3/4" plywood board, on rubber feet), and a 3D-printed clamp to hold it down (see [Printing the LiDAR clamp](#printing-the-lidar-clamp) below)
 
 ## Setup
